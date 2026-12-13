@@ -1,0 +1,166 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'themeMode', 'fontSize', 'aiAutoCompleteEnabled',
+          'activeFileId', 'toolbarShortcuts', 'languageThemes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'themeMode', 'fontSize', 'aiAutoCompleteEnabled',
+          'activeFileId', 'toolbarShortcuts', 'languageThemes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.themeMode is string
+        && data.themeMode.size() >= 4 && data.themeMode.size() <= 5
+        && data.themeMode in ['dark', 'light']
+        && data.fontSize is int
+        && data.fontSize >= 11 && data.fontSize <= 22
+        && data.aiAutoCompleteEnabled is bool
+        && data.activeFileId is string
+        && data.activeFileId.size() <= 128
+        && data.activeFileId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.toolbarShortcuts is list
+        && data.toolbarShortcuts.size() <= 40
+        && (data.toolbarShortcuts.size() == 0 || data.toolbarShortcuts[0] is map)
+        && data.languageThemes is map
+        && data.languageThemes.keys().size() <= 15
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceFile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'path', 'name', 'parentPath', 'type',
+          'language', 'content', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'path', 'name', 'parentPath', 'type',
+          'language', 'content', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.path is string
+        && data.path.size() >= 1 && data.path.size() <= 240
+        && data.name is string
+        && data.name.size() >= 1 && data.name.size() <= 80
+        && data.parentPath is string
+        && data.parentPath.size() <= 240
+        && data.type is string
+        && data.type.size() >= 4 && data.type.size() <= 6
+        && data.type in ['file', 'folder']
+        && data.language is string
+        && data.language.size() >= 3 && data.language.size() <= 16
+        && data.language in [
+          'typescript', 'javascript', 'python', 'bash',
+          'json', 'markdown', 'css', 'html', 'plaintext'
+        ]
+        && data.content is string
+        && data.content.size() <= 65536
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'themeMode', 'fontSize', 'aiAutoCompleteEnabled',
+          'activeFileId', 'toolbarShortcuts', 'languageThemes', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+
+      match /files/{fileId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(fileId)
+          && request.auth.uid == userId;
+
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(fileId)
+          && request.auth.uid == userId
+          && isValidWorkspaceFile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(fileId)
+          && request.auth.uid == userId
+          && isValidWorkspaceFile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'path', 'name', 'parentPath', 'type', 'language', 'content', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(fileId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}

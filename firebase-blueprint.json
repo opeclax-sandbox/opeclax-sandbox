@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Per-user IDE settings, custom quick-command toolbar shortcuts, and per-language syntax color palettes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID owning this workspace."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["dark", "light"],
+          "description": "Active UI color mode."
+        },
+        "fontSize": {
+          "type": "integer",
+          "description": "Editor and terminal monospace font size in px (11-22)."
+        },
+        "aiAutoCompleteEnabled": {
+          "type": "boolean",
+          "description": "Whether background LLM code completion is active."
+        },
+        "activeFileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Last opened file ID."
+        },
+        "toolbarShortcuts": {
+          "type": "array",
+          "description": "Ordered list of customizable quick-command toolbar shortcuts (max 40)."
+        },
+        "languageThemes": {
+          "type": "object",
+          "description": "Per-language syntax token color overrides."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "themeMode",
+        "fontSize",
+        "aiAutoCompleteEnabled",
+        "activeFileId",
+        "toolbarShortcuts",
+        "languageThemes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceFile": {
+      "title": "WorkspaceFile",
+      "description": "A source file or directory inside the user's synced mobile IDE workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID owning this file."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Normalized relative file path."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "File or folder basename."
+        },
+        "parentPath": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Parent directory path or empty string for root."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["file", "folder"],
+          "description": "Node type."
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "typescript",
+            "javascript",
+            "python",
+            "bash",
+            "json",
+            "markdown",
+            "css",
+            "html",
+            "plaintext"
+          ],
+          "description": "Detected or assigned syntax language."
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 65536,
+          "description": "Text contents of the file."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "path",
+        "name",
+        "parentPath",
+        "type",
+        "language",
+        "content",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserWorkspace"
+      },
+      "description": "Stores each user's private IDE configuration, custom shortcut bar, and language color themes."
+    },
+    "/users/{userId}/files/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/WorkspaceFile"
+      },
+      "description": "Stores each user's cloud-synced workspace files and directories."
+    }
+  }
+}
