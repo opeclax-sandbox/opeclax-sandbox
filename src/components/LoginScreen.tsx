@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Lock, Mail, Moon, Sun, Terminal } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, Moon, Sun, Terminal, X } from 'lucide-react';
 import type { ThemeMode } from '../types/ide';
 
 interface LoginScreenProps {
@@ -134,11 +134,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
           {/* Login Form Column */}
           <section aria-label="Sign in" className="lg:col-span-6 p-6 sm:p-8 space-y-5">
-            <div className="space-y-1">
-              <h2 className="text-xl font-semibold tracking-tight">Đăng nhập iTermux</h2>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                Đăng nhập bằng tài khoản Gmail hoặc qua GitHub App / Google
-              </p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h2 className="text-xl font-semibold tracking-tight">Đăng nhập iTermux</h2>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Đăng nhập bằng tài khoản Gmail hoặc qua GitHub App / Google
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onContinueLocal}
+                disabled={busy}
+                aria-label="Đóng màn hình đăng nhập"
+                title="Đóng và vào workspace"
+                className="min-w-[40px] min-h-[40px] shrink-0 rounded-none border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0D0D0D] flex items-center justify-center text-neutral-500 hover:text-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900 disabled:opacity-60 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
             {/* Sign In / Sign Up Mode Toggle */}
