@@ -70,6 +70,7 @@ import { ShortcutsPage } from './components/ShortcutsPage';
 import { CloudSyncModal } from './components/CloudSyncModal';
 import { LoginScreen } from './components/LoginScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 
 const LS_FILES_KEY = 'itermux_ide_files_v1';
 const LS_PREFS_KEY = 'itermux_ide_prefs_v2';
@@ -1672,6 +1673,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <IdeWorkspace />
+      <SpeedInsights />
     </ErrorBoundary>
   );
 }

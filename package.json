@@ -16,6 +16,7 @@
     "@google/genai": "^3.9.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/cookie-parser": "^1.4.10",
+    "@vercel/speed-insights": "^1.1.0",
     "@vitejs/plugin-react": "^6.1.1",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.2.3",
