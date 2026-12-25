@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import { Analytics } from '@vercel/analytics/react';
 import {
   Cloud,
   Code2,
@@ -1674,6 +1675,7 @@ export default function App() {
     <ErrorBoundary>
       <IdeWorkspace />
       <SpeedInsights />
+      <Analytics />
     </ErrorBoundary>
   );
 }
