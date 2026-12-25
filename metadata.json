@@ -1,0 +1,6 @@
+{
+  "name": "iTermux IDE",
+  "description": "Minimalist iOS-style mobile IDE and smart CLI terminal with customizable quick-command toolbar, visual file manager, per-language syntax color studio, background LLM code autocomplete, and instant cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
